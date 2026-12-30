@@ -1,0 +1,1247 @@
+```html
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADMIN PANEL — Reseller Dashboard</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter + Noto Sans Bengali Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Bengali', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#07090d',
+            charcoal: '#0d1017',
+            surface: '#121620',
+            neonCyan: '#00f0ff',
+            neonBlue: '#6366f1',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for dark obsidian aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090c12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #7c6cf0, #22d3ee);
+      border-radius: 9999px;
+    }
+
+    /* Neon borders & glow accents */
+    .neon-card {
+      background: rgba(16, 20, 30, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.08), 0 10px 30px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    .neon-card:hover {
+      border-color: rgba(34, 211, 238, 0.48);
+      box-shadow: 0 0 24px -6px rgba(0, 240, 255, 0.18);
+    }
+
+    .sidebar-shell {
+      background: linear-gradient(180deg, #0b0e14 0%, #07090d 100%);
+      border-right: 1px solid rgba(34, 211, 238, 0.24);
+    }
+
+    /* Active pill inspired by screenshot 2 */
+    .nav-active-pill {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.92) 0%, rgba(139, 92, 246, 0.85) 100%);
+      box-shadow: 0 0 22px rgba(129, 140, 248, 0.55);
+      color: #ffffff !important;
+    }
+
+    /* Glowing violet-to-pink BUY button */
+    .btn-buy-glow {
+      background: linear-gradient(135deg, #a855f7 0%, #ec4899 55%, #f472b6 100%);
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-buy-glow:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 26px rgba(236, 72, 153, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transform: translateY(-1px);
+    }
+    .btn-buy-glow:active {
+      transform: scale(0.97);
+    }
+
+    .neon-title {
+      color: #00f0ff;
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+    }
+
+    .avatar-ring {
+      background: conic-gradient(from 120deg, #00f0ff, #6366f1, #ec4899, #00f0ff);
+      padding: 2px;
+    }
+
+    /* Light mode fallback when toggled */
+    html:not(.dark) body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html:not(.dark) .sidebar-shell {
+      background: #ffffff;
+      border-right-color: #cbd5e1;
+    }
+    html:not(.dark) .neon-card {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+    }
+    html:not(.dark) .top-header-bar {
+      background: rgba(255, 255, 255, 0.92);
+      border-bottom-color: #cbd5e1;
+    }
+    html:not(.dark) .neon-title {
+      color: #0284c7;
+      text-shadow: none;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+  <div class="min-h-screen flex w-full">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar" class="sidebar-shell fixed lg:sticky top-0 left-0 z-50 h-screen w-[84vw] max-w-[310px] lg:w-72 shrink-0 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 overflow-y-auto">
+      <!-- Sidebar Header -->
+      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-cyan-500/20 bg-[#0b0e14]/95 backdrop-blur">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="avatar-ring rounded-full shrink-0">
+            <div class="w-9 h-9 rounded-full bg-[#090c12] flex items-center justify-center text-[9px] font-extrabold tracking-tight text-cyan-300 border border-cyan-400/30">
+              ADMIN
+            </div>
+          </div>
+          <span class="neon-title font-extrabold tracking-wider text-base sm:text-lg truncate">ADMIN PANEL</span>
+        </div>
+        <button onclick="closeSidebar()" aria-label="Close menu" class="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-5 text-sm">
+        <!-- Dashboard -->
+        <div>
+          <button data-page="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+            <svg class="w-5 h-5 shrink-0 text-cyan-300/90" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+            </svg>
+            <span class="truncate">Dashboard</span>
+          </button>
+        </div>
+
+        <!-- MANAGEMENT -->
+        <div>
+          <p class="px-3.5 mb-2 text-[11px] font-bold tracking-[0.16em] text-cyan-400/85 uppercase">Management</p>
+          <div class="space-y-1">
+            <button data-page="deposit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 12h5v4h-5a2 2 0 01-2-2 2 2 0 012-2z" />
+              </svg>
+              <span class="truncate">Deposit</span>
+            </button>
+
+            <button data-page="buy-keys" class="nav-item nav-active-pill w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span class="truncate">Buy Keys</span>
+            </button>
+
+            <button data-page="resellers" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="truncate">My Resellers</span>
+            </button>
+
+            <button data-page="my-keys" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              <span class="truncate">My Keys</span>
+            </button>
+
+            <button data-page="reset-keys" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span class="truncate">Reset Keys</span>
+            </button>
+
+            <button data-page="reset-bots" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              </svg>
+              <span class="truncate">Reset Bots</span>
+            </button>
+
+            <button data-page="history" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span class="truncate">History</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- EARN & SUPPORT -->
+        <div class="pt-3 border-t border-white/10">
+          <p class="px-3.5 mb-2 text-[11px] font-bold tracking-[0.16em] text-cyan-400/85 uppercase">Earn &amp; Support</p>
+          <div class="space-y-1">
+            <button data-page="support" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+              <span class="truncate">Support Ticket</span>
+            </button>
+
+            <button data-page="refer" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span class="truncate">Refer And Earn Money</span>
+            </button>
+
+            <button data-page="broadcasts" class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <span class="flex items-center gap-3 min-w-0">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                </svg>
+                <span class="truncate">Broadcasts</span>
+              </span>
+              <span id="sidebarBroadcastBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-500 text-white shadow shadow-rose-500/40">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- QUICK LINKS -->
+        <div class="pt-3 border-t border-white/10">
+          <p class="px-3.5 mb-2 text-[11px] font-bold tracking-[0.16em] text-cyan-400/85 uppercase">Quick Links</p>
+          <button data-page="guide" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition text-left">
+            <span class="w-5 h-5 rounded-md bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-[10px] shrink-0">▶</span>
+            <span class="truncate">🔞 HOW TO BUY IN LO...</span>
+          </button>
+        </div>
+
+        <!-- BUILDERS -->
+        <div class="pt-3 border-t border-white/10">
+          <p class="px-3.5 mb-2 text-[11px] font-bold tracking-[0.16em] text-cyan-400/85 uppercase">Builders</p>
+          <div class="space-y-1">
+            <button data-page="bot-builder" class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <span class="flex items-center gap-3 min-w-0">
+                <span class="text-base leading-none shrink-0">🤖</span>
+                <span class="truncate">Telegram Bot Buil...</span>
+              </span>
+              <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-cyan-400 text-slate-950 uppercase shrink-0">NEW</span>
+            </button>
+
+            <button data-page="web-builder" class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <span class="flex items-center gap-3 min-w-0">
+                <svg class="w-5 h-5 shrink-0 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                </svg>
+                <span class="truncate">Website Builder</span>
+              </span>
+              <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-cyan-400 text-slate-950 uppercase shrink-0">NEW</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="pt-3 border-t border-white/10 pb-6">
+          <p class="px-3.5 mb-2 text-[11px] font-bold tracking-[0.16em] text-cyan-400/85 uppercase">Settings</p>
+          <div class="space-y-1">
+            <button data-page="profile" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              <span class="truncate">Profile &amp; Password</span>
+            </button>
+
+            <button data-page="api-docs" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/5 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              </svg>
+              <span class="truncate">API &amp; Documentation</span>
+            </button>
+
+            <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-rose-400 hover:bg-rose-500/10 transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span class="truncate">Logout</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- ==================== MAIN WRAPPER ==================== -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="top-header-bar sticky top-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#090c12]/90 backdrop-blur border-b border-cyan-500/20">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile Drawer Trigger -->
+          <button onclick="openSidebar()" aria-label="Open menu" class="lg:hidden p-2.5 rounded-xl bg-white/5 border border-cyan-400/30 text-cyan-300 hover:bg-cyan-400/10 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-xl font-extrabold tracking-wide neon-title truncate">Buy Keys</h1>
+            <p id="pageSubtitle" class="text-[11px] sm:text-xs text-slate-400 truncate">রিসেলার ক্যাটালগ — লাইসেন্স কি কিনুন ও জেনারেট করুন</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <!-- Balance Pill -->
+          <button onclick="switchPage('deposit')" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 text-cyan-300 text-xs font-bold hover:bg-cyan-500/20 transition">
+            <span>Wallet:</span>
+            <span id="headerBalance">$1,250.00</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" aria-label="Toggle theme" class="p-2.5 rounded-xl bg-white/5 border border-cyan-400/30 text-cyan-300 hover:bg-cyan-400/15 transition">
+            <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <!-- Circular Brand / Admin Avatar -->
+          <button onclick="switchPage('profile')" class="relative avatar-ring rounded-full shrink-0" title="Admin Profile">
+            <div class="w-10 h-10 rounded-full bg-[#090c12] flex flex-col items-center justify-center text-[8px] font-extrabold leading-tight text-cyan-300">
+              <span>ADMIN</span>
+              <span class="text-[7px] text-fuchsia-400">PANEL</span>
+            </div>
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-cyan-400 ring-2 ring-[#090c12]"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6 pb-24">
+        <!-- KPI Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="neon-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>Balance / ব্যালেন্স</span>
+              <span class="text-cyan-400 font-bold">USD</span>
+            </div>
+            <div id="kpiBalance" class="text-xl sm:text-2xl font-extrabold text-white">$1,250.00</div>
+            <button onclick="switchPage('deposit')" class="mt-2 text-[11px] font-semibold text-cyan-300 hover:underline">+ Deposit now</button>
+          </div>
+
+          <div class="neon-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>Active Keys</span>
+              <span class="text-fuchsia-400 font-bold">LIVE</span>
+            </div>
+            <div id="kpiActiveKeys" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+            <button onclick="switchPage('my-keys')" class="mt-2 text-[11px] font-semibold text-fuchsia-300 hover:underline">View keys →</button>
+          </div>
+
+          <div class="neon-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>Resellers</span>
+              <span class="text-indigo-400 font-bold">TEAM</span>
+            </div>
+            <div id="kpiResellers" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+            <button onclick="switchPage('resellers')" class="mt-2 text-[11px] font-semibold text-indigo-300 hover:underline">Manage →</button>
+          </div>
+
+          <div class="neon-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>Broadcasts</span>
+              <span id="kpiUnreadBadge" class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">1</span>
+            </div>
+            <div id="kpiBroadcasts" class="text-xl sm:text-2xl font-extrabold text-white">2</div>
+            <button onclick="switchPage('broadcasts')" class="mt-2 text-[11px] font-semibold text-rose-300 hover:underline">Read alerts →</button>
+          </div>
+        </section>
+
+        <!-- Dynamic Views -->
+        <div id="pageContainer" class="fade-in"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Telegram Help Button -->
+  <button onclick="openHelpModal()" aria-label="Telegram Support" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white shadow-[0_0_24px_rgba(14,165,233,0.65)] flex items-center justify-center transition transform hover:scale-105 active:scale-95">
+    <svg class="w-7 h-7 translate-x-[-1px] translate-y-[1px]" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l16.01-6.16c.73-.3 1.4.18 1.15 1.28l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+    </svg>
+  </button>
+
+  <!-- ==================== PURCHASE MODAL ==================== -->
+  <div id="purchaseModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="neon-card w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4 fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Instant Key Generator</span>
+          <h3 id="modalProductName" class="text-lg font-extrabold text-white mt-0.5">Product Name</h3>
+          <p id="modalProductDesc" class="text-xs text-slate-400 mt-0.5">Description</p>
+        </div>
+        <button onclick="closePurchaseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Quantity (Keys)</label>
+          <input id="modalQty" type="number" min="1" max="50" value="1" oninput="updateModalTotal()" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-white text-sm focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm">
+          <span class="text-slate-300">Total Cost</span>
+          <span id="modalTotalPrice" class="text-lg font-extrabold text-fuchsia-400">$0.00</span>
+        </div>
+
+        <div id="generatedKeysBox" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-400">✓ Generated Keys (Saved to My Keys)</span>
+            <button onclick="copyGeneratedKeys()" class="text-xs font-semibold text-cyan-300 hover:underline">Copy All</button>
+          </div>
+          <textarea id="generatedKeysOutput" readonly rows="3" class="w-full px-3 py-2 rounded-xl bg-black/70 border border-emerald-500/40 text-emerald-300 font-mono text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button onclick="closePurchaseModal()" class="flex-1 py-2.5 rounded-xl border border-white/15 text-slate-300 text-sm font-semibold hover:bg-white/5">Close</button>
+        <button id="confirmBuyBtn" onclick="confirmPurchase()" class="flex-1 py-2.5 rounded-xl btn-buy-glow text-white text-sm font-extrabold tracking-wide">CONFIRM BUY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HELP MODAL ==================== -->
+  <div id="helpModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="neon-card w-full max-w-sm rounded-2xl p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-cyan-300">Telegram Support Desk</h3>
+        <button onclick="closeHelpModal()" class="p-1 rounded-lg text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        ডিপোজিট, কি রিসেট বা রিসেলার অ্যাকাউন্ট নিয়ে কোনো সমস্যা হলে সরাসরি সাপোর্ট টিকেটে মেসেজ দিন অথবা আমাদের অফিসিয়াল টেলিগ্রাম চ্যানেলে যুক্ত হন।
+      </p>
+      <div class="flex gap-2">
+        <button onclick="closeHelpModal(); switchPage('support');" class="flex-1 py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold hover:bg-cyan-500/30">Open Ticket</button>
+        <button onclick="closeHelpModal()" class="flex-1 py-2.5 rounded-xl btn-buy-glow text-white text-xs font-bold">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DEMO STATE & STORAGE ====================
+    const STORAGE_KEY = 'admin_reseller_panel_v1';
+
+    const CATALOG = [
+      { id: 'p1', name: 'VIP Panel Key — 1 Day', tag: 'POPULAR', price: 4.5, desc: 'Instant activation, anti-ban shield, full reseller reset.' },
+      { id: 'p2', name: 'VIP Panel Key — 7 Days', tag: 'BEST VALUE', price: 14.0, desc: 'Weekly license key with 2x bot reset allowance.' },
+      { id: 'p3', name: 'VIP Panel Key — 30 Days', tag: 'PRO', price: 32.0, desc: 'Monthly full-access key + API webhook support.' },
+      { id: 'p4', name: 'Telegram Bot License', tag: 'NEW', price: 19.5, desc: 'Auto-delivery bot token key with broadcast module.' },
+      { id: 'p5', name: 'Reseller Sub-Admin Slot', tag: 'TEAM', price: 45.0, desc: 'Create 1 sub-reseller account with custom margin.' },
+      { id: 'p6', name: 'Lifetime Bypass Key', tag: 'ULTRA', price: 89.0, desc: 'Priority support & instant hardware ID reset.' },
+    ];
+
+    const defaultState = {
+      activePage: 'buy-keys',
+      balance: 1250.0,
+      adminName: 'Admin Reseller',
+      apiKey: 'rk_live_98a7f6c5d4e3b2a10987654321fedcba',
+      unreadBroadcasts: 1,
+      keys: [
+        { code: 'KEY-VIP-8492-X9A1', product: 'VIP Panel Key — 30 Days', status: 'Active', hwid: 'HWID-7721', resetsLeft: 2 },
+        { code: 'KEY-BOT-3104-M4P8', product: 'Telegram Bot License', status: 'Active', hwid: 'HWID-1904', resetsLeft: 1 },
+        { code: 'KEY-VIP-5519-K2L0', product: 'VIP Panel Key — 7 Days', status: 'Expired', hwid: 'HWID-6042', resetsLeft: 0 },
+      ],
+      resellers: [
+        { name: 'RitonBhai457', email: 'riton@panel.local', keysSold: 34, balance: 210.0 },
+        { name: 'DhakaStore_BD', email: 'dhaka@panel.local', keysSold: 19, balance: 95.5 },
+      ],
+      history: [
+        { time: 'Today, 10:12 AM', type: 'DEPOSIT', detail: 'Binance Pay / USDT Deposit', amount: '+$500.00' },
+        { time: 'Yesterday', type: 'BUY KEYS', detail: '2x VIP Panel Key — 30 Days', amount: '-$64.00' },
+      ],
+      tickets: [
+        { id: 'TCK-104', subject: 'HWID Reset Request', status: 'Resolved', msg: 'Key reset completed by support.' },
+      ],
+      broadcasts: [
+        { id: 1, title: 'নতুন Website Builder ও Bot Builder চালু হয়েছে!', date: 'Today', body: 'এখন সাইডবার থেকে সরাসরি Telegram Bot Builder এবং Website Builder ব্যবহার করতে পারবেন।', unread: true },
+        { id: 2, title: 'রিসেলার বোনাস অফার', date: '2 days ago', body: '$200 এর বেশি ডিপোজিটে ৫% অতিরিক্ত ক্রেডিট পাচ্ছেন।', unread: false },
+      ],
+    };
+
+    let state = loadState();
+    let modalProduct = null;
+    let lastGeneratedKeys = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Storage error:', e);
+      }
+    }
+
+    // ==================== UI HELPERS ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'border-emerald-400/50 bg-emerald-950/90 text-emerald-200',
+        error: 'border-rose-400/50 bg-rose-950/90 text-rose-200',
+        info: 'border-cyan-400/50 bg-slate-900/95 text-cyan-200',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function openSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      showToast(html.classList.contains('dark') ? 'Dark Obsidian Theme Enabled' : 'Light Mode Enabled', 'info');
+    }
+
+    function openHelpModal() {
+      const m = document.getElementById('helpModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeHelpModal() {
+      const m = document.getElementById('helpModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleLogout() {
+      showToast('ডেমো সেশন লগআউট হয়েছে (Local state preserved).', 'info');
+      closeSidebar();
+    }
+
+    // ==================== PAGE METADATA & RENDERING ====================
+    const PAGE_META = {
+      'dashboard': { title: 'Dashboard', sub: 'ওভারভিউ — ব্যালেন্স, রিসেলার ও সাম্প্রতিক অ্যাক্টিভিটি' },
+      'deposit': { title: 'Deposit', sub: 'ব্যালেন্স অ্যাড করুন — USDT / bKash / Nagad / Manual TRX' },
+      'buy-keys': { title: 'Buy Keys', sub: 'রিসেলার ক্যাটালগ — গ্লোয়িং BUY বাটনে ক্লিক করে কি কিনুন' },
+      'resellers': { title: 'My Resellers', sub: 'আপনার সাব-রিসেলার তালিকা ও নতুন রিসেলার যুক্ত করুন' },
+      'my-keys': { title: 'My Keys', sub: 'সকল লাইসেন্স কি ও স্ট্যাটাস ম্যানেজমেন্ট' },
+      'reset-keys': { title: 'Reset Keys', sub: 'HWID রিসেট করুন এবং রিসেট কাউন্ট ট্র্যাক করুন' },
+      'reset-bots': { title: 'Reset Bots', sub: 'টেলিগ্রাম বট সেশন ও Webhook রিসেট করুন' },
+      'history': { title: 'History', sub: 'ডিপোজিট ও কি কেনার সম্পূর্ণ লেনদেন ইতিহাস' },
+      'support': { title: 'Support Ticket', sub: 'নতুন সাপোর্ট টিকেট খুলুন বা পুরনো টিকেট দেখুন' },
+      'refer': { title: 'Refer And Earn Money', sub: 'রেফার লিংক শেয়ার করে ১০% কমিশন আয় করুন' },
+      'broadcasts': { title: 'Broadcasts', sub: 'অ্যাডমিন ঘোষণা ও জরুরি আপডেটসমূহ' },
+      'guide': { title: 'HOW TO BUY IN LO...', sub: 'সহজ গাইড — কীভাবে কি কিনবেন ও অ্যাক্টিভেট করবেন' },
+      'bot-builder': { title: 'Telegram Bot Builder', sub: 'নো-কোড টেলিগ্রাম শপ বট কনফিগারেশন (NEW)' },
+      'web-builder': { title: 'Website Builder', sub: 'নিজস্ব রিসেলার ওয়েবসাইট টেমপ্লেট জেনারেটর (NEW)' },
+      'profile': { title: 'Profile & Password', sub: 'অ্যাডমিন প্রোফাইল ও পাসওয়ার্ড আপডেট' },
+      'api-docs': { title: 'API & Documentation', sub: 'রিসেলার API Key ও ইন্টিগ্রেশন উদাহরণ' },
+    };
+
+    function switchPage(page) {
+      state.activePage = page;
+      if (page === 'broadcasts') {
+        state.unreadBroadcasts = 0;
+        state.broadcasts.forEach(b => (b.unread = false));
+      }
+      saveState();
+
+      // Update active nav pill
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isCurrent = btn.dataset.page === page;
+        btn.classList.toggle('nav-active-pill', isCurrent);
+      });
+
+      const meta = PAGE_META[page] || PAGE_META['buy-keys'];
+      document.getElementById('pageTitle').textContent = meta.title;
+      document.getElementById('pageSubtitle').textContent = meta.sub;
+
+      updateKPIs();
+      renderPage(page);
+      closeSidebar();
+    }
+
+    function updateKPIs() {
+      const activeCount = state.keys.filter(k => k.status === 'Active').length;
+      const formattedBal = `$${state.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('kpiBalance').textContent = formattedBal;
+      document.getElementById('headerBalance').textContent = formattedBal;
+      document.getElementById('kpiActiveKeys').textContent = activeCount;
+      document.getElementById('kpiResellers').textContent = state.resellers.length;
+      document.getElementById('kpiBroadcasts').textContent = state.broadcasts.length;
+
+      const badge = document.getElementById('sidebarBroadcastBadge');
+      const kpiBadge = document.getElementById('kpiUnreadBadge');
+      if (state.unreadBroadcasts > 0) {
+        badge.textContent = state.unreadBroadcasts;
+        kpiBadge.textContent = state.unreadBroadcasts;
+        badge.classList.remove('hidden');
+        kpiBadge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        kpiBadge.classList.add('hidden');
+      }
+    }
+
+    function renderPage(page) {
+      const container = document.getElementById('pageContainer');
+      container.classList.remove('fade-in');
+      void container.offsetWidth;
+      container.classList.add('fade-in');
+
+      switch (page) {
+        case 'buy-keys':
+          container.innerHTML = renderBuyKeys();
+          break;
+        case 'dashboard':
+          container.innerHTML = renderDashboard();
+          break;
+        case 'deposit':
+          container.innerHTML = renderDeposit();
+          break;
+        case 'resellers':
+          container.innerHTML = renderResellers();
+          break;
+        case 'my-keys':
+          container.innerHTML = renderKeysTable(false);
+          break;
+        case 'reset-keys':
+          container.innerHTML = renderKeysTable(true);
+          break;
+        case 'reset-bots':
+          container.innerHTML = renderResetBots();
+          break;
+        case 'history':
+          container.innerHTML = renderHistory();
+          break;
+        case 'support':
+          container.innerHTML = renderSupport();
+          break;
+        case 'refer':
+          container.innerHTML = renderRefer();
+          break;
+        case 'broadcasts':
+          container.innerHTML = renderBroadcasts();
+          break;
+        case 'guide':
+          container.innerHTML = renderGuide();
+          break;
+        case 'bot-builder':
+          container.innerHTML = renderBotBuilder();
+          break;
+        case 'web-builder':
+          container.innerHTML = renderWebBuilder();
+          break;
+        case 'profile':
+          container.innerHTML = renderProfile();
+          break;
+        case 'api-docs':
+          container.innerHTML = renderApiDocs();
+          break;
+        default:
+          container.innerHTML = renderBuyKeys();
+      }
+    }
+
+    // ==================== PAGE TEMPLATES ====================
+    function renderBuyKeys() {
+      const cards = CATALOG.map(item => `
+        <div class="neon-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 mb-2">${item.tag}</span>
+              <h3 class="text-base sm:text-lg font-bold text-white">${item.name}</h3>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">${item.desc}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Price</span>
+              <span class="text-xl font-extrabold text-cyan-300">$${item.price.toFixed(2)}</span>
+            </div>
+            <button onclick="openPurchaseModal('${item.id}')" class="btn-buy-glow px-6 py-2.5 rounded-xl text-white text-xs sm:text-sm font-extrabold tracking-wider uppercase">
+              BUY
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-200">Available License Packages</h2>
+            <span class="text-xs text-slate-400">Instant delivery • Auto-saved to localStorage</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${cards}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const recent = state.history.slice(0, 4).map(h => `
+        <div class="flex items-center justify-between py-2.5 border-b border-white/10 last:border-0 text-xs sm:text-sm">
+          <div>
+            <p class="font-semibold text-white">${h.detail}</p>
+            <p class="text-[11px] text-slate-400">${h.type} • ${h.time}</p>
+          </div>
+          <span class="font-bold ${h.amount.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}">${h.amount}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="neon-card rounded-2xl p-5 lg:col-span-2 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-cyan-300">Recent Activity</h3>
+              <button onclick="switchPage('history')" class="text-xs text-fuchsia-300 hover:underline">All History</button>
+            </div>
+            <div>${recent || '<p class="text-xs text-slate-400">No activity yet.</p>'}</div>
+          </div>
+          <div class="neon-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-cyan-300">Quick Actions</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="switchPage('buy-keys')" class="btn-buy-glow py-3 rounded-xl text-xs font-extrabold text-white">BUY KEYS</button>
+              <button onclick="switchPage('deposit')" class="py-3 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-xs font-bold hover:bg-cyan-500/25">DEPOSIT</button>
+              <button onclick="switchPage('reset-keys')" class="py-3 rounded-xl bg-white/5 border border-white/15 text-slate-200 text-xs font-bold hover:bg-white/10">RESET KEYS</button>
+              <button onclick="switchPage('bot-builder')" class="py-3 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold hover:bg-indigo-500/30">BOT BUILDER</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDeposit() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form onsubmit="handleDeposit(event)" class="neon-card rounded-2xl p-5 sm:p-6 space-y-4">
+            <h3 class="text-base font-bold text-cyan-300">Add Balance (Demo Deposit)</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Payment Method</label>
+              <select id="depositMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white">
+                <option value="USDT (TRC20)">USDT (TRC20)</option>
+                <option value="Binance Pay">Binance Pay</option>
+                <option value="bKash / Nagad (BDT)">bKash / Nagad (BDT)</option>
+                <option value="UPI / INR">UPI / INR</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Amount (USD)</label>
+              <input id="depositAmount" type="number" min="5" max="10000" step="0.5" value="100" required class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Transaction / TxID Hash</label>
+              <input id="depositTxid" type="text" placeholder="e.g. TX98412A..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl btn-buy-glow text-white text-sm font-extrabold">SUBMIT DEPOSIT</button>
+          </form>
+
+          <div class="neon-card rounded-2xl p-5 sm:p-6 space-y-3">
+            <h3 class="text-base font-bold text-fuchsia-300">Wallet Instructions</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              এটি একটি ফ্রন্টএন্ড প্রোটোটাইপ। রিয়েল পেমেন্ট ভেরিফিকেশনের জন্য আপনার ব্যাকএন্ডে Webhook / Gateway API যুক্ত করতে হবে। আপাতত সাবমিট করলে ডেমো ব্যালেন্স ও History আপডেট হবে।
+            </p>
+            <div class="p-3.5 rounded-xl bg-black/50 border border-white/10 font-mono text-xs text-cyan-300 break-all">
+              TRC20: TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResellers() {
+      const rows = state.resellers.map((r, i) => `
+        <tr class="border-b border-white/10">
+          <td class="py-3 px-3 font-semibold text-white">${r.name}</td>
+          <td class="py-3 px-3 text-slate-400 text-xs">${r.email}</td>
+          <td class="py-3 px-3 text-cyan-300 font-bold">${r.keysSold}</td>
+          <td class="py-3 px-3 text-emerald-400 font-bold">$${Number(r.balance).toFixed(2)}</td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="removeReseller(${i})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-xs hover:bg-rose-500/25">Remove</button>
+          </td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="space-y-5">
+          <form onsubmit="addReseller(event)" class="neon-card rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Reseller Username</label>
+              <input id="resName" required placeholder="NewReseller" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Email / Contact</label>
+              <input id="resEmail" required placeholder="user@panel.local" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Initial Credit ($)</label>
+              <input id="resBalance" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            </div>
+            <button type="submit" class="btn-buy-glow py-2.5 rounded-xl text-white text-xs font-extrabold">+ ADD RESELLER</button>
+          </form>
+
+          <div class="neon-card rounded-2xl overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[540px]">
+              <thead class="bg-white/5 text-xs uppercase text-cyan-300">
+                <tr>
+                  <th class="py-3 px-3">Username</th>
+                  <th class="py-3 px-3">Contact</th>
+                  <th class="py-3 px-3">Keys Sold</th>
+                  <th class="py-3 px-3">Credit</th>
+                  <th class="py-3 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKeysTable(isResetMode) {
+      const rows = state.keys.map((k, i) => `
+        <tr class="border-b border-white/10">
+          <td class="py-3 px-3 font-mono text-xs text-cyan-300">${k.code}</td>
+          <td class="py-3 px-3 text-xs sm:text-sm text-white">${k.product}</td>
+          <td class="py-3 px-3 text-xs font-mono text-slate-300">${k.hwid}</td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${k.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${k.status}</span>
+          </td>
+          <td class="py-3 px-3 text-right space-x-1.5">
+            <button onclick="copyText('${k.code}')" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs text-slate-200 hover:bg-white/20">Copy</button>
+            ${isResetMode ? `<button onclick="resetKeyHwid(${i})" class="px-2.5 py-1 rounded-lg btn-buy-glow text-xs font-bold text-white">Reset (${k.resetsLeft})</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="neon-card rounded-2xl overflow-x-auto">
+          <table class="w-full text-left text-sm min-w-[600px]">
+            <thead class="bg-white/5 text-xs uppercase text-cyan-300">
+              <tr>
+                <th class="py-3 px-3">License Key</th>
+                <th class="py-3 px-3">Package</th>
+                <th class="py-3 px-3">HWID</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderResetBots() {
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 max-w-xl space-y-4">
+          <h3 class="text-base font-bold text-cyan-300">Reset Telegram Bots</h3>
+          <p class="text-xs text-slate-400">বট টোকেন বা Webhook আটকে গেলে এখান থেকে রিসেট কমান্ড পাঠান।</p>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/10">
+              <div>
+                <p class="text-sm font-bold text-white">@AutoKeyShop_Bot</p>
+                <p class="text-xs text-emerald-400">Webhook Connected</p>
+              </div>
+              <button onclick="showToast('Bot @AutoKeyShop_Bot webhook reset!', 'success')" class="btn-buy-glow px-4 py-2 rounded-xl text-xs font-bold text-white">Reset Bot</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      const items = state.history.map(h => `
+        <div class="flex items-center justify-between p-4 rounded-xl bg-black/35 border border-white/10 text-sm">
+          <div>
+            <p class="font-bold text-white">${h.detail}</p>
+            <p class="text-xs text-slate-400">${h.type} • ${h.time}</p>
+          </div>
+          <span class="font-extrabold ${h.amount.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}">${h.amount}</span>
+        </div>
+      `).join('');
+
+      return `<div class="neon-card rounded-2xl p-5 space-y-3">${items}</div>`;
+    }
+
+    function renderSupport() {
+      const list = state.tickets.map(t => `
+        <div class="p-4 rounded-xl bg-black/40 border border-white/10">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-cyan-300">${t.id}</span>
+            <span class="text-xs font-bold text-emerald-400">${t.status}</span>
+          </div>
+          <p class="font-bold text-white mt-1">${t.subject}</p>
+          <p class="text-xs text-slate-400 mt-0.5">${t.msg}</p>
+        </div>
+      `).join('');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form onsubmit="createTicket(event)" class="neon-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-cyan-300">Open Support Ticket</h3>
+            <input id="tSubject" required placeholder="Subject (e.g. Deposit Pending)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+            <textarea id="tMsg" required rows="4" placeholder="Describe your issue..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white"></textarea>
+            <button type="submit" class="btn-buy-glow w-full py-2.5 rounded-xl text-white text-sm font-extrabold">SUBMIT TICKET</button>
+          </form>
+          <div class="neon-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-fuchsia-300">Your Tickets</h3>
+            ${list}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRefer() {
+      const link = 'https://panel.example.com/ref/ADMIN99';
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 max-w-2xl space-y-4">
+          <h3 class="text-lg font-bold text-cyan-300">Refer &amp; Earn 10% Commission</h3>
+          <p class="text-xs sm:text-sm text-slate-300">আপনার রেফার লিংক দিয়ে নতুন রিসেলার জয়েন করলে প্রতিটি ডিপোজিটে ১০% বোনাস পাবেন।</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input readonly value="${link}" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/60 border border-cyan-500/30 font-mono text-xs text-cyan-200" />
+            <button onclick="copyText('${link}')" class="btn-buy-glow px-5 py-2.5 rounded-xl text-xs font-extrabold text-white">COPY LINK</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBroadcasts() {
+      const cards = state.broadcasts.map(b => `
+        <div class="neon-card rounded-2xl p-5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-white">${b.title}</h3>
+            <span class="text-xs text-cyan-300">${b.date}</span>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">${b.body}</p>
+        </div>
+      `).join('');
+      return `<div class="space-y-4">${cards}</div>`;
+    }
+
+    function renderGuide() {
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 max-w-3xl space-y-3">
+          <span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold">🔞 QUICK GUIDE</span>
+          <h3 class="text-lg font-extrabold text-white">How to Buy &amp; Activate Keys</h3>
+          <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300">
+            <li><strong>Deposit</strong> পেজে গিয়ে আপনার ওয়ালেটে ব্যালেন্স যুক্ত করুন।</li>
+            <li><strong>Buy Keys</strong> ক্যাটালগ থেকে পছন্দের প্যাকেজের <strong>BUY</strong> বাটনে ক্লিক করুন।</li>
+            <li>Modal থেকে কোয়ান্টিটি সিলেক্ট করে <strong>CONFIRM BUY</strong> চাপুন।</li>
+            <li><strong>My Keys</strong> থেকে জেনারেট হওয়া কি কপি করে ব্যবহার করুন।</li>
+          </ol>
+        </div>
+      `;
+    }
+
+    function renderBotBuilder() {
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 max-w-2xl space-y-4">
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-bold text-cyan-300">Telegram Bot Builder</h3>
+            <span class="px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-extrabold">NEW</span>
+          </div>
+          <input placeholder="BotFather Token (e.g. 700123:AAH...)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          <input placeholder="Admin Telegram ID" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          <button onclick="showToast('Bot configuration saved (Demo)!', 'success')" class="btn-buy-glow px-6 py-2.5 rounded-xl text-xs font-extrabold text-white">DEPLOY BOT</button>
+        </div>
+      `;
+    }
+
+    function renderWebBuilder() {
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 max-w-2xl space-y-4">
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-bold text-cyan-300">Website Builder</h3>
+            <span class="px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-extrabold">NEW</span>
+          </div>
+          <input placeholder="Custom Brand Name (e.g. NeonKeys)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          <input placeholder="Subdomain (e.g. neonkeys.panel.local)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          <button onclick="showToast('Reseller storefront queued for build!', 'success')" class="btn-buy-glow px-6 py-2.5 rounded-xl text-xs font-extrabold text-white">GENERATE SITE</button>
+        </div>
+      `;
+    }
+
+    function renderProfile() {
+      return `
+        <form onsubmit="saveProfile(event)" class="neon-card rounded-2xl p-5 sm:p-6 max-w-xl space-y-4">
+          <h3 class="text-base font-bold text-cyan-300">Profile &amp; Password</h3>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Display Name</label>
+            <input id="profName" value="${state.adminName}" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">New Password</label>
+            <input type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-cyan-500/30 text-sm text-white" />
+          </div>
+          <button type="submit" class="btn-buy-glow px-6 py-2.5 rounded-xl text-xs font-extrabold text-white">SAVE CHANGES</button>
+        </form>
+      `;
+    }
+
+    function renderApiDocs() {
+      return `
+        <div class="neon-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <h3 class="text-base font-bold text-cyan-300">API &amp; Documentation</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input readonly value="${state.apiKey}" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/60 border border-cyan-500/30 font-mono text-xs text-emerald-300" />
+            <button onclick="copyText('${state.apiKey}')" class="px-4 py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-xs font-bold text-cyan-200">Copy Key</button>
+          </div>
+          <pre class="p-4 rounded-xl bg-black/70 border border-white/10 text-xs text-slate-300 overflow-x-auto">POST /api/v1/keys/generate
+Authorization: Bearer ${state.apiKey}
+{ "package_id": "p1", "quantity": 1 }</pre>
+        </div>
+      `;
+    }
+
+    // ==================== INTERACTIVE ACTIONS ====================
+    function openPurchaseModal(productId) {
+      modalProduct = CATALOG.find(c => c.id === productId);
+      if (!modalProduct) return;
+
+      lastGeneratedKeys = [];
+      document.getElementById('modalProductName').textContent = modalProduct.name;
+      document.getElementById('modalProductDesc').textContent = modalProduct.desc;
+      document.getElementById('modalQty').value = 1;
+      document.getElementById('generatedKeysBox').classList.add('hidden');
+      document.getElementById('confirmBuyBtn').disabled = false;
+      updateModalTotal();
+
+      const modal = document.getElementById('purchaseModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePurchaseModal() {
+      const modal = document.getElementById('purchaseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalProduct = null;
+    }
+
+    function updateModalTotal() {
+      if (!modalProduct) return;
+      const qty = Math.max(1, parseInt(document.getElementById('modalQty').value || '1', 10));
+      const total = modalProduct.price * qty;
+      document.getElementById('modalTotalPrice').textContent = `$${total.toFixed(2)}`;
+    }
+
+    function confirmPurchase() {
+      if (!modalProduct) return;
+      const qty = Math.max(1, Math.min(50, parseInt(document.getElementById('modalQty').value || '1', 10)));
+      const total = modalProduct.price * qty;
+
+      if (state.balance < total) {
+        showToast('পর্যাপ্ত ব্যালেন্স নেই! অনুগ্রহ করে Deposit করুন।', 'error');
+        return;
+      }
+
+      state.balance -= total;
+      const generated = [];
+      for (let i = 0; i < qty; i++) {
+        const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+        const code = `KEY-${rand()}-${rand()}-${rand()}`;
+        generated.push(code);
+        state.keys.unshift({
+          code,
+          product: modalProduct.name,
+          status: 'Active',
+          hwid: 'UNBOUND',
+          resetsLeft: 2,
+        });
+      }
+
+      state.history.unshift({
+        time: 'Just now',
+        type: 'BUY KEYS',
+        detail: `${qty}x ${modalProduct.name}`,
+        amount: `-$${total.toFixed(2)}`,
+      });
+
+      lastGeneratedKeys = generated;
+      saveState();
+      updateKPIs();
+
+      document.getElementById('generatedKeysOutput').value = generated.join('\n');
+      document.getElementById('generatedKeysBox').classList.remove('hidden');
+      document.getElementById('confirmBuyBtn').disabled = true;
+      showToast(`${qty}টি কি সফলভাবে জেনারেট হয়েছে!`, 'success');
+    }
+
+    function copyGeneratedKeys() {
+      copyText(lastGeneratedKeys.join('\n'));
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('ক্লিপবোর্ডে কপি হয়েছে!', 'success');
+      } catch (e) {
+        showToast('কপি করা যায়নি।', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function handleDeposit(e) {
+      e.preventDefault();
+      const method = document.getElementById('depositMethod').value;
+      const amount = parseFloat(document.getElementById('depositAmount').value || '0');
+      if (amount <= 0) return;
+
+      state.balance += amount;
+      state.history.unshift({
+        time: 'Just now',
+        type: 'DEPOSIT',
+        detail: `${method} Deposit`,
+        amount: `+$${amount.toFixed(2)}`,
+      });
+      saveState();
+      updateKPIs();
+      showToast(`$${amount.toFixed(2)} ডিপোজিট যুক্ত হয়েছে!`, 'success');
+      renderPage('deposit');
+    }
+
+    function addReseller(e) {
+      e.preventDefault();
+      const name = document.getElementById('resName').value.trim();
+      const email = document.getElementById('resEmail').value.trim();
+      const balance = parseFloat(document.getElementById('resBalance').value || '0');
+      if (!name || !email) return;
+
+      state.resellers.unshift({ name, email, keysSold: 0, balance });
+      saveState();
+      updateKPIs();
+      showToast(`Reseller "${name}" যুক্ত হয়েছে!`, 'success');
+      renderPage('resellers');
+    }
+
+    function removeReseller(index) {
+      state.resellers.splice(index, 1);
+      saveState();
+      updateKPIs();
+      showToast('Reseller সরানো হয়েছে।', 'info');
+      renderPage('resellers');
+    }
+
+    function resetKeyHwid(index) {
+      const k = state.keys[index];
+      if (!k || k.resetsLeft <= 0) {
+        showToast('এই কি-এর আর রিসেট বাকি নেই।', 'error');
+        return;
+      }
+      k.resetsLeft -= 1;
+      k.hwid = 'RESET-' + Math.floor(1000 + Math.random() * 9000);
+      saveState();
+      showToast(`${k.code} HWID রিসেট হয়েছে!`, 'success');
+      renderPage('reset-keys');
+    }
+
+    function createTicket(e) {
+      e.preventDefault();
+      const subject = document.getElementById('tSubject').value.trim();
+      const msg = document.getElementById('tMsg').value.trim();
+      if (!subject || !msg) return;
+
+      state.tickets.unshift({
+        id: 'TCK-' + Math.floor(200 + Math.random() * 799),
+        subject,
+        status: 'Open',
+        msg,
+      });
+      saveState();
+      showToast('সাপোর্ট টিকেট তৈরি হয়েছে!', 'success');
+      renderPage('support');
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      state.adminName = document.getElementById('profName').value.trim() || state.adminName;
+      saveState();
+      showToast('প্রোফাইল সেভ হয়েছে!', 'success');
+    }
+
+    // ==================== INIT ====================
+    document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => switchPage(btn.dataset.page));
+    });
+
+    updateKPIs();
+    switchPage(state.activePage || 'buy-keys');
+  </script>
+</body>
+</html>
+```
